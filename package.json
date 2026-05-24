@@ -1,0 +1,23 @@
+{
+  "name": "langgraph-battel-ai-arena",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "dev": "tsx server.ts"
+  },
+  "dependencies": {
+    "@langchain/cohere": "^1.0.5",
+    "@langchain/core": "^1.1.48",
+    "@langchain/google": "^0.1.12",
+    "@langchain/langgraph": "^1.3.2",
+    "@langchain/mistralai": "^1.1.0",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "tsx": "^4.22.3",
+    "typescript": "^6.0.3"
+  }
+}
