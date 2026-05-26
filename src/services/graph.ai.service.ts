@@ -1,10 +1,11 @@
 import { HumanMessage } from "@langchain/core/messages";
-import { StateSchema, MessagesValue, ReducedValue, StateGraph, START, END, type GraphNode } from "@langchain/langgraph";
+import { StateSchema, MessagesValue, ReducedValue, StateGraph, START, END, type GraphNode, } from "@langchain/langgraph";
 import { z } from "zod";
-import { mistralModel, cohereModel, geminiModel } from "./models.service.js";
+import { mistralModel, cohereModel, geminiModel, } from "./models.service.js";
 import { createAgent, providerStrategy } from "langchain";
 
 
+// ---------------- STATE ----------------
 
 const State = new StateSchema({
     messages: MessagesValue,
@@ -12,48 +13,55 @@ const State = new StateSchema({
     solution_1: new ReducedValue(
         z.string().default(""),
         {
-            reducer: (current, next) => {
-                return next;
-            },
-        }),
+            reducer: (_, next) => next,
+        }
+    ),
+
     solution_2: new ReducedValue(
         z.string().default(""),
         {
-            reducer: (current, next) => {
-                return next;
-            },
-        }),
+            reducer: (_, next) => next,
+        }
+    ),
 
     judge_recommendation: new ReducedValue(
-        z.object().default({
+        z.object({
+            solution_1_score: z.number(),
+            solution_2_score: z.number(),
+        }).default({
             solution_1_score: 0,
             solution_2_score: 0,
         }),
         {
-            reducer: (current, next) => {
-                return next;
-            },
+            reducer: (_, next) => next,
         }
-    )
+    ),
 });
 
 
-const solutionNode: GraphNode<typeof State> = async (state: typeof State) => {
+// ---------------- SOLUTION NODE ----------------
 
-    const [mistral_solution, cohere_solution] = await Promise.all([
-        mistralModel.invoke(state.messages[0].text),
-        cohereModel.invoke(state.messages[0].text)
-    ])
+const solutionNode: GraphNode<typeof State> = async (state) => {
+    const userQuestion =
+        typeof state.messages[0].content === "string"
+            ? state.messages[0].content
+            : JSON.stringify(state.messages[0].content);
+
+    const [mistralSolution, cohereSolution] = await Promise.all([
+        mistralModel.invoke(userQuestion),
+        cohereModel.invoke(userQuestion),
+    ]);
+
     return {
-        solution_1: mistral_solution.text,
-        solution_2: cohere_solution.text
-    }
-}
+        solution_1: mistralSolution.content?.toString() || "",
+        solution_2: cohereSolution.content?.toString() || "",
+    };
+};
+
+
+// ---------------- JUDGE NODE ----------------
 
 const judgeNode: GraphNode<typeof State> = async (state) => {
-
-    const { solution_1, solution_2 } = state;
-
     const judge = createAgent({
         model: geminiModel,
         tools: [],
@@ -66,39 +74,60 @@ const judgeNode: GraphNode<typeof State> = async (state) => {
         ),
     });
 
+    const userQuestion =
+        typeof state.messages[0].content === "string"
+            ? state.messages[0].content
+            : JSON.stringify(state.messages[0].content);
+
     const judgeResponse = await judge.invoke({
         messages: [
-            new HumanMessage(
-                `You are a judge tasked with evaluating the quality of two solution to a problem.The problem is: ${state.messages[0].text}. The first solution is: ${solution_1}. The second solution is: ${solution_2}. Please evaluate both solutions and provide a score between 0 and 10 for each, where 0 is the worst and 10 is the best.`
-            ),
+            new HumanMessage(`You are a judge tasked with evaluating two solutions.
+Problem:
+${userQuestion}
+
+Solution 1:
+${state.solution_1}
+
+Solution 2:
+${state.solution_2}
+
+Give a score between 0 and 10 for both solutions.
+      `),
         ],
     });
-    const result = judgeResponse.structuredResponse;
+
     return {
-        judge_recommendation: result
-
+        judge_recommendation: judgeResponse.structuredResponse,
     };
-}
+};
 
 
+// ---------------- GRAPH ----------------
 
 const graph = new StateGraph(State)
     .addNode("solution", solutionNode)
     .addNode("judge", judgeNode)
     .addEdge(START, "solution")
-    .addEdge("solution", END)
+    .addEdge("solution", "judge")
+    .addEdge("judge", END)
+
     .compile();
 
+
+// ---------------- MAIN FUNCTION ----------------
 
 export default async function (userMessage: string) {
     const result = await graph.invoke({
         messages: [
-            new HumanMessage(userMessage)
-        ]
-    })
+            new HumanMessage(userMessage),
+        ],
+    });
 
     console.log(result);
 
-    return result.messages;
+    return {
+        solution_1: result.solution_1,
+        solution_2: result.solution_2,
+        judge: result.judge_recommendation,
+    };
 }
-

@@ -9,7 +9,7 @@ app.get("/health", (req, res) => {
 }); 
 
 app.post("/use-graph", async  (req, res)=>{
-     const result = await useGraph("What is the capital of France?");
+     const result = await useGraph("What is an AI?");
      res.json(result);
 })
 
