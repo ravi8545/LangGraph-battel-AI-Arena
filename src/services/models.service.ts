@@ -22,4 +22,5 @@ const cohereModel = new ChatCohere({
     apiKey:config.COHERE_API_KEY
 });
 
+export {geminiModel, mistralModel, cohereModel};
 
