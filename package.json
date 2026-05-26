@@ -1,14 +1,26 @@
 {
   "name": "langgraph-battel-ai-arena",
   "version": "1.0.0",
-  "type": "module",
+  "description": "",
   "main": "index.js",
+  "type": "commonjs",
   "scripts": {
-    "dev": "tsx server.ts"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": "tsx watch server.ts"
   },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ravi8545/LangGraph-battel-AI-Arena.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/ravi8545/LangGraph-battel-AI-Arena/issues"
+  },
+  "homepage": "https://github.com/ravi8545/LangGraph-battel-AI-Arena#readme",
   "dependencies": {
     "@langchain/cohere": "^1.0.5",
-    "@langchain/core": "^1.1.48",
     "@langchain/google": "^0.1.12",
     "@langchain/langgraph": "^1.3.2",
     "@langchain/mistralai": "^1.1.0",
@@ -19,6 +31,7 @@
   },
   "devDependencies": {
     "@types/express": "^5.0.6",
+    "@types/node": "^25.9.1",
     "tsx": "^4.22.3",
     "typescript": "^6.0.3"
   }

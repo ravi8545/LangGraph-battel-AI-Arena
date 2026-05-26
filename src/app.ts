@@ -1,19 +1,12 @@
 import express from 'express';
-import useGraph from './services/graph.ai.service.js';
+import runGraph from './ai/graph.ai.js';
 
 const app = express();
 
+app.get("/", async (req, res) => {
+   const result = await runGraph("Who is Bhagat Singh?");
+    res.json(result);
 
-app.get("/health", (req, res) => {
-  res.status(200).json({ status: "ok" });
-}); 
-
-app.post("/use-graph", async  (req, res)=>{
-     const result = await useGraph("What is an AI?");
-     res.json(result);
-})
-
-
+});
 
 export default app;
-
